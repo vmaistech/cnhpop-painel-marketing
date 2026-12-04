@@ -479,13 +479,21 @@ function tabs(){
 }
 
 /* ---------- campaign view ---------- */
+/* all schools together: categories are summed, without repeats (A, B + C = A, B e C) */
+const CORD=['A','B','C','D','E','AB','AC','AD','AE','ACC'];
+function unionCats(sc){const raw=sc.map(x=>(x.CATEGORIAS||'').trim()).filter(Boolean);if(!raw.length)return '';
+  const lines=raw.some(r=>r.includes('\n'));
+  const parts=raw.flatMap(r=>lines?r.split(/\n+/):r.split(/\s*(?:,|;|\/|\se\s)\s*/)).map(x=>x.trim().replace(/[.;,]+$/,'')).filter(Boolean);
+  const seen=new Map();parts.forEach(x=>{const k=x.toLowerCase().replace(/\s+/g,' ');if(!seen.has(k))seen.set(k,x)});let u=[...seen.values()];
+  if(u.every(x=>CORD.includes(x.toUpperCase())))u=u.map(x=>x.toUpperCase()).sort((a,b)=>CORD.indexOf(a)-CORD.indexOf(b));
+  return lines?u.join('\n'):joinN(u)}
 function feedSel(c,sc){return c.feedSel==='all'?'all':(sc.find(x=>x.id===c.feedSel)?c.feedSel:sc[0].id)}
 function ctx(it){const sc=sortedS(CUR);let V={...CUR.v},t0=it.x,key=it.id;
   if(sc.length===1){Object.assign(V,pickS(sc[0]));if(it.ch.id==='feed')key=it.id+'@'+sc[0].id}
   else if(sc.length>1){const sel=it.ch.id==='feed'?feedSel(CUR,sc):'all';if(it.ch.id==='feed')key=it.id+'@'+sel;
     if(sel!=='all')Object.assign(V,pickS(sc.find(x=>x.id===sel)));
     else{V.AUTOESCOLAS=joinN(sc.map(x=>x.AUTOESCOLA.trim()));sc.forEach((x,i)=>SK.forEach(k=>V[k+'#'+i]=x[k]||''));
-      const cats=new Set(sc.map(x=>(x.CATEGORIAS||'').trim()));if(cats.size===1)V.CATEGORIAS=[...cats][0];t0=multiText(it.x,sc.length,cats.size===1)}}
+      V.CATEGORIAS=unionCats(sc);t0=multiText(it.x,sc.length,true)}}
   return {key,V,t0,t:CUR.ed[key]!=null?CUR.ed[key]:t0}}
 function card(it){
   let media='';
