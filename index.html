@@ -87,6 +87,26 @@ main{position:relative;z-index:1;padding-block:26px 64px}
 .tag.m{background:var(--lilact);color:var(--lilac)}
 .tag.e{background:var(--oranget);color:var(--orange)}
 .warnline{color:var(--orange);font-size:12.5px;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);padding:3px;gap:3px;align-self:flex-start}
+.seg button{border:0;background:none;border-radius:8px;padding:8px 16px;min-height:38px;font-weight:700;font-size:13.5px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--lime);color:#050505}
+.f .q{font-weight:600;font-size:13.5px}
+.slist{grid-column:1/-1;list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.slist[hidden],.sadd[hidden],.f[hidden]{display:none}
+.slist li{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-left:3px solid var(--lime);border-radius:12px;background:var(--surface-2);padding:10px 12px}
+.slist li.ed{border-color:rgba(193,212,0,.6);border-left-color:var(--lime)}
+.slist .nm{font-weight:700;letter-spacing:-.02em}
+.slist .nm small{display:block;font-weight:500;font-size:12px;color:var(--dim);letter-spacing:0;white-space:pre-line}
+.slist .bt{display:flex;gap:6px}
+.slist .empty{border-style:dashed;border-left-width:1px;color:var(--dim);font-size:13px;background:none}
+.sadd{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sadd .h{font-size:12.5px;color:var(--dim)}
+.selbar{border:1px solid rgba(193,212,0,.3);border-radius:16px;background:linear-gradient(160deg,rgba(193,212,0,.08),rgba(16,16,16,.92) 60%);padding:16px 18px;margin-bottom:18px;display:grid;gap:8px}
+.selbar label{font-weight:700;font-size:14px}
+.selbar select{border:1px solid var(--line);background:var(--surface-2);color:var(--white);border-radius:11px;padding:10px 12px;font:inherit;font-size:16px;min-height:44px;max-width:520px}
+.selbar select:focus{border-color:rgba(193,212,0,.6);outline:none}
+.selbar p{margin:0;color:var(--muted);font-size:12.5px}
+.selbar b{color:var(--lime)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;align-items:center}
 .acts .msg{font-size:13px;color:var(--lilac);font-weight:600}
 .prog{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:600;color:var(--muted);margin:-4px 0 18px}
@@ -264,14 +284,11 @@ const CH={comunidade:{wa:'Link do grupo da Comunidade'},lt:{wa:'Link do grupo da
 const WAHELP='Salvo só nesta campanha. “Enviar no WhatsApp” abre o WhatsApp com a mensagem pronta e já copia o texto: escolha o grupo e envie.';
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const VARS=[
- {k:'AUTOESCOLA',l:'Autoescola',ph:'Nome da autoescola parceira'},
  {k:'CIDADE',l:'Cidade',ph:'Nome da cidade',req:1,h:'Vira o nome da aba.'},
  {k:'ESTADO',l:'Estado (UF)',ph:'MG'},
  {k:'CIDADE_URL',l:'Cidade no link',ph:'saojosedoscampos',auto:'slug',h:'Vai no final de cnhpopdigital.com.br/… : gerado da cidade, sem acento, sem espaço e sem hífen.'},
- {k:'WHATSAPP',l:'WhatsApp da autoescola',ph:'(00) 0 0000-0000'},
- {k:'ENDERECO',l:'Endereço da autoescola',ph:'Rua, número, bairro',wide:1},
- {k:'CATEGORIAS',l:'Categorias disponíveis',ph:'Ex.: A, B, AB, D',ta:1,wide:1},
  {k:'EDICAO',l:'Edição na cidade',ph:'Ex.: 2',h:'Só o número: vira “2ª edição” no Tráfego.'},
+ {schools:1},
  {sep:'Datas das matrículas',p:'Escolha o sábado em que as matrículas abrem: sexta, sábado, domingo, mês e a data por extenso se preenchem sozinhos. Você pode ajustar qualquer um.'},
  {k:'_DATA',l:'Sábado das matrículas',date:1},
  {k:'SEXTA',l:'Sexta (fim da pré-inscrição)',ph:'Ex.: 11',auto:'date'},
@@ -280,20 +297,57 @@ const VARS=[
  {k:'MES',l:'Mês',ph:'Ex.: dezembro',auto:'date'},
  {k:'DIA, MES, ANO',l:'Data por extenso (sábado)',ph:'Ex.: 12 de dezembro de 2026',auto:'date',wide:1}
 ];
-const KEYS=VARS.filter(v=>v.k&&v.k[0]!=='_').map(v=>v.k);
+const SF=[
+ {k:'AUTOESCOLA',l:'Autoescola',lm:'Nome da autoescola',ph:'Nome da autoescola parceira'},
+ {k:'WHATSAPP',l:'WhatsApp da autoescola',ph:'(00) 0 0000-0000'},
+ {k:'ENDERECO',l:'Endereço da autoescola',ph:'Rua, número, bairro',wide:1},
+ {k:'CATEGORIAS',l:'Categorias disponíveis',ph:'Ex.: A, B, AB, D',ta:1,wide:1}];
+const SK=SF.map(x=>x.k);
+const VKEYS=VARS.filter(v=>v.k&&v.k[0]!=='_').map(v=>v.k);
+const KEYS=[...SK,...VKEYS];
 const LS='cnhpop-cfc-legendas-v2';
 let S={draft:{v:{},man:{}},camps:[]};
 try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.camps)S=s;
   else{const o=JSON.parse(localStorage.getItem('cnhpop-cfc-legendas-v1')||'null');if(o&&o.v){S.draft={v:{},man:o.man||{}};for(const k in o.v)if(!k.startsWith('_LINK_'))S.draft.v[k]=o.v[k]}}}catch(e){}
-S.draft=S.draft||{v:{},man:{}};S.draft.man=S.draft.man||{};
+const blank=()=>({v:{},man:{},multi:false,schools:[],sd:{},sedit:null});
+const norm=st=>{st.v=st.v||{};st.man=st.man||{};st.multi=!!st.multi;st.schools=st.schools||[];st.sd=st.sd||{};st.sedit=st.sedit||null;return st};
+S.draft=norm(S.draft||blank());S.camps.forEach(norm);
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TOK=/\{\{([^}]+)\}\}/g;
 const vv=(V,k)=>(V[k]||'').trim();
-const rich=(t,V)=>esc(t).replace(TOK,(m,k)=>{const x=vv(V,k);return x?`<mark class="v" title="${esc(k)}">${esc(x)}</mark>`:`<span class="miss">${esc(k)}</span>`});
+const rich=(t,V)=>esc(t).replace(TOK,(m,k)=>{const x=vv(V,k);return x?`<mark class="v" title="${esc(k)}">${esc(x)}</mark>`:`<span class="miss">${esc(k.replace(/#(\d+)$/,(m,i)=>' '+(+i+1)+'ª'))}</span>`});
 const plain=(t,V)=>t.replace(TOK,(m,k)=>vv(V,k)||m);
 const missing=(t,V)=>[...new Set([...t.matchAll(TOK)].map(m=>m[1]))].filter(k=>!vv(V,k));
 const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const cmpS=(a,b)=>(a.AUTOESCOLA||'').localeCompare(b.AUTOESCOLA||'','pt',{sensitivity:'base'});
+const sortedS=st=>st.multi?[...st.schools].sort(cmpS):[];
+const joinN=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+const namesOf=st=>{const sc=sortedS(st);return sc.length?joinN(sc.map(x=>x.AUTOESCOLA.trim())):vv(st.v,'AUTOESCOLA')};
+const pickS=sc=>Object.fromEntries(SK.map(k=>[k,sc[k]||'']));
+const filledN=st=>VKEYS.filter(k=>vv(st.v,k)).length+SK.filter(k=>st.multi?(st.schools.length&&st.schools.every(x=>(x[k]||'').trim())):vv(st.v,k)).length;
+/* multi-school text: contact blocks repeat per school, inline mentions go plural with the names joined */
+const isContact=l=>/\{\{(WHATSAPP|ENDERECO)\}\}/.test(l)||/^\s*(?:\p{Extended_Pictographic}\uFE0F?\s*)*(?:Estamos na |Ou com a )?Autoescola:?\s*\{\{AUTOESCOLA\}\}(?:\s*-\s*\{\{CIDADE\}\}\s*-\s*\{\{ESTADO\}\})?\s*$/u.test(l);
+const PLURAL=[
+ [/(^|[^\p{L}])([Aa]) melhor autoescola da cidade: a \{\{AUTOESCOLA\}\}/gu,'$1$2s melhores autoescolas da cidade: {{AUTOESCOLAS}}'],
+ [/(^|[^\p{L}])([Nn])ossa ([Aa])utoescola parceira \{\{AUTOESCOLA\}\}/gu,'$1$2ossas $3utoescolas parceiras {{AUTOESCOLAS}}'],
+ [/(^|[^\p{L}])(a|A|na|Na|da|Da) ([Aa])utoescola(:?) \{\{AUTOESCOLA\}\}/gu,'$1$2s $3utoescolas$4 {{AUTOESCOLAS}}'],
+ [/([Aa])utoescola(:?) \{\{AUTOESCOLA\}\}/g,'$1utoescolas$2 {{AUTOESCOLAS}}'],
+ [/\{\{AUTOESCOLA\}\}/g,'{{AUTOESCOLAS}}'],
+ [/\{\{AUTOESCOLAS\}\}, referência em ensino/g,'{{AUTOESCOLAS}}, referências em ensino'],
+ [/(^|[^\p{L}])([Aa]) autoescola parceira(?!\p{L})/gu,'$1$2s autoescolas parceiras'],
+ [/(^|[^\p{L}])([Dd])a nossa parceira:/gu,'$1$2as nossas parceiras:']];
+function multiText(t,n,sameCat){
+  const L=t.split('\n'),out=[];
+  for(let i=0;i<L.length;){
+    if(isContact(L[i])){let j=i;while(j<L.length&&isContact(L[j]))j++;const blk=L.slice(i,j);
+      if(blk.some(l=>l.includes('{{AUTOESCOLA}}'))){const r=[];for(let x=0;x<n;x++)r.push(blk.map(l=>l.replace(/\{\{(AUTOESCOLA|WHATSAPP|ENDERECO)\}\}/g,`{{$1#${x}}}`)).join('\n'));out.push(r.join(blk.length>1?'\n\n':'\n'));i=j;continue}}
+    let l=L[i];
+    if(!sameCat&&l.includes('{{CATEGORIAS}}')){const [pre,suf]=l.split('{{CATEGORIAS}}');const idx=[...Array(n).keys()];
+      l=/\p{L}/u.test(pre)?[pre.replace(/\s+$/,''),...idx.map(x=>`• {{AUTOESCOLA#${x}}}: {{CATEGORIAS#${x}}}`)].join('\n'):idx.map(x=>`${pre}{{AUTOESCOLA#${x}}}: {{CATEGORIAS#${x}}}${suf}`).join('\n')}
+    out.push(l);i++}
+  let r=out.join('\n');for(const [a,b] of PLURAL)r=r.replace(a,b);return r;
+}
 const ALL=[];DATA.forEach(c=>c.items.forEach((it,i)=>{it.id=c.id+'-'+i;it.ch=c;ALL.push(it)}));
 const BY=Object.fromEntries(ALL.map(it=>[it.id,it]));
 let TOP=true;try{TOP=window.self===window.top}catch(e){TOP=false}
@@ -309,22 +363,55 @@ function autoFill(st){
   for(const k in r)if(!st.man[k])st.v[k]=r[k];
 }
 function buildForm(f,pre,getSt,onChange){
-  f.innerHTML=VARS.map(v=>{
-    if(v.sep)return `<div class="sep"><h3>${v.sep}</h3><p>${v.p}</p></div>`;
+  const fld=(v,attr)=>{
     const id=pre+slug(v.k);
-    const ctl=v.ta?`<textarea id="${id}" data-k="${esc(v.k)}" placeholder="${esc(v.ph)}"></textarea>`
-      :`<input id="${id}" data-k="${esc(v.k)}" ${v.date?'type="date"':'type="text"'} placeholder="${esc(v.ph||'')}">`;
+    const ctl=v.ta?`<textarea id="${id}" ${attr}="${esc(v.k)}" placeholder="${esc(v.ph)}"></textarea>`
+      :`<input id="${id}" ${attr}="${esc(v.k)}" ${v.date?'type="date"':'type="text"'} placeholder="${esc(v.ph||'')}">`;
     const tok=v.date?'':`<code>{{${esc(v.k)}}}</code>`;
     const inner=v.auto?`<div class="auto">${ctl}<button type="button" class="rst" data-r="${esc(v.k)}" title="Voltar ao valor automático" aria-label="Voltar ao valor automático">↺</button></div>`:ctl;
-    return `<div class="f${v.wide?' wide':''}" data-f="${esc(v.k)}"><label for="${id}"><span>${v.l} ${v.auto?'<span class="tag a">auto</span>':''}</span>${tok}</label>${inner}${v.h?`<span class="h">${v.h}</span>`:''}${v.date?'<span class="warnline dwarn" hidden>Essa data não é um sábado.</span>':''}</div>`;
+    return `<div class="f${v.wide?' wide':''}" data-f="${esc(v.k)}"><label for="${id}"><span><span class="lt" data-l="${esc(v.l)}" data-lm="${esc(v.lm||v.l)}">${v.l}</span> ${v.auto?'<span class="tag a">auto</span>':''}</span>${tok}</label>${inner}${v.h?`<span class="h">${v.h}</span>`:''}${v.date?'<span class="warnline dwarn" hidden>Essa data não é um sábado.</span>':''}</div>`;
+  };
+  f.innerHTML=VARS.map(v=>{
+    if(v.sep)return `<div class="sep"><h3>${v.sep}</h3><p>${v.p}</p></div>`;
+    if(v.schools)return `<div class="sep"><h3>Autoescola</h3><p>Nome, WhatsApp, endereço e categorias ficam ligados a cada autoescola.</p></div>
+      <div class="f wide"><span class="q" id="${pre}mq">Mais de uma autoescola nesta cidade?</span><div class="seg" role="group" aria-labelledby="${pre}mq"><button type="button" data-multi="0" aria-pressed="true">Não, só uma</button><button type="button" data-multi="1" aria-pressed="false">Sim</button></div>
+      <span class="h mh" hidden>Comunidade, Lista de Transmissão, SPOT e Tráfego usam todas juntas, em ordem alfabética, com os textos no plural. No Feed, cada autoescola tem os próprios textos: você escolhe qual no topo da aba.</span></div>
+      <ul class="slist" hidden></ul>
+      ${SF.map(x=>fld(x,'data-s')).join('')}
+      <div class="sadd" hidden><button type="button" class="btn ghost" data-sadd>+ Adicionar autoescola</button><button type="button" class="btn ghost sm" data-scancel hidden>Cancelar edição</button><span class="h">Depois de adicionar, os campos ficam em branco para a próxima.</span></div>`;
+    return fld(v,'data-k');
   }).join('');
-  f.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const st=getSt();st.v[k]=e.target.value;
+  f.addEventListener('input',e=>{const st=getSt(),d=e.target.dataset;
+    if(d.s){(st.multi?st.sd:st.v)[d.s]=e.target.value;syncForm(f,st);onChange();return}
+    const k=d.k;if(!k)return;st.v[k]=e.target.value;
     const v=VARS.find(x=>x.k===k);if(v&&v.auto)st.man[k]=true;autoFill(st);syncForm(f,st);onChange()});
-  f.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.r;if(!k)return;const st=getSt();delete st.man[k];autoFill(st);syncForm(f,st);onChange()});
+  f.addEventListener('click',e=>{const st=getSt(),b=e.target.closest('button');if(!b)return;const d=b.dataset;
+    if(d.multi!=null){const on=d.multi==='1';if(on===st.multi)return;st.multi=on;
+      if(on&&!st.schools.length&&vv(st.v,'AUTOESCOLA'))st.schools.push({id:'s'+Date.now().toString(36),...pickS(st.v)});
+      if(!on&&st.schools.length&&!vv(st.v,'AUTOESCOLA'))Object.assign(st.v,pickS(sortedS({multi:true,schools:st.schools})[0]));
+      st.sd={};st.sedit=null;syncForm(f,st);onChange();return}
+    if(d.sadd!=null){if(!addSchool(st)){const i=f.querySelector('[data-s="AUTOESCOLA"]');i.closest('.f').classList.add('need');i.focus();return}
+      syncForm(f,st);onChange();f.querySelector('[data-s="AUTOESCOLA"]').focus();return}
+    if(d.scancel!=null){st.sd={};st.sedit=null;syncForm(f,st);return}
+    if(d.sed){const x=st.schools.find(y=>y.id===d.sed);st.sd=pickS(x);st.sedit=x.id;syncForm(f,st);f.querySelector('[data-s="AUTOESCOLA"]').focus();return}
+    if(d.srm){armOnce(b,'Confirmar',()=>{st.schools=st.schools.filter(y=>y.id!==d.srm);if(st.sedit===d.srm){st.sedit=null;st.sd={}}syncForm(f,st);onChange()});return}
+    if(d.r){delete st.man[d.r];autoFill(st);syncForm(f,st);onChange()}});
   f.addEventListener('submit',e=>e.preventDefault());
 }
+function addSchool(st){const n=(st.sd.AUTOESCOLA||'').trim();if(!n)return false;
+  if(st.sedit){const x=st.schools.find(y=>y.id===st.sedit);if(x)Object.assign(x,pickS(st.sd))}else st.schools.push({id:'s'+Date.now().toString(36)+st.schools.length,...pickS(st.sd)});
+  st.sd={};st.sedit=null;return true}
 function syncForm(f,st){
   f.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;if(document.activeElement!==el)el.value=st.v[k]||''});
+  const M=st.multi;f.querySelectorAll('[data-s]').forEach(el=>{const k=el.dataset.s;if(document.activeElement!==el)el.value=(M?st.sd:st.v)[k]||'';
+    const lt=el.closest('.f').querySelector('.lt');lt.textContent=M?lt.dataset.lm:lt.dataset.l;if((M?st.sd:st.v).AUTOESCOLA)el.closest('.f').classList.remove('need')});
+  f.querySelectorAll('[data-multi]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.multi==='1')===M)));
+  f.querySelector('.mh').hidden=!M;
+  const ul=f.querySelector('.slist'),add=f.querySelector('.sadd');ul.hidden=!M;add.hidden=!M;
+  if(M){const sc=sortedS(st);
+    ul.innerHTML=sc.length?sc.map((x,i)=>`<li class="${st.sedit===x.id?'ed':''}"><span class="nm">${i+1}. ${esc(x.AUTOESCOLA)}<small>${esc([x.WHATSAPP,x.ENDERECO].filter(y=>(y||'').trim()).join(' · ')||'Sem WhatsApp e endereço')}${(x.CATEGORIAS||'').trim()?'\nCategorias: '+esc(x.CATEGORIAS.trim().replace(/\n+/g,' · ')):''}</small></span><span class="bt"><button type="button" class="btn ghost sm" data-sed="${x.id}">Editar</button><button type="button" class="btn danger sm" data-srm="${x.id}" data-lbl="Remover">Remover</button></span></li>`).join('')
+      :'<li class="empty">Nenhuma autoescola cadastrada ainda. Preencha os campos abaixo e toque em “+ Adicionar autoescola”.</li>';
+    add.querySelector('[data-sadd]').textContent=st.sedit?'Salvar autoescola':'+ Adicionar autoescola';add.querySelector('[data-scancel]').hidden=!st.sedit}
   f.querySelectorAll('.rst').forEach(b=>b.hidden=!st.man[b.dataset.r]);
   const d=st.v._DATA,w=f.querySelector('.dwarn');
   if(w){let bad=false;if(d){const [y,m,dd]=d.split('-').map(Number);bad=new Date(y,m-1,dd).getDay()!==6}w.hidden=!bad}
@@ -334,28 +421,29 @@ function syncForm(f,st){
 const form=document.getElementById('form');
 buildForm(form,'f-',()=>S.draft,()=>{save();document.getElementById('applyMsg').textContent='';form.querySelector('[data-f="CIDADE"]').classList.remove('need');paintHome()});
 function paintHome(){
-  const V=S.draft.v,n=KEYS.filter(k=>vv(V,k)).length;
+  const sc=sortedS(S.draft),V=sc.length?{...S.draft.v,...pickS(sc[0])}:S.draft.v,n=filledN(S.draft);
   document.getElementById('progTxt').textContent=`${n} de ${KEYS.length} campos preenchidos`;
   document.getElementById('progBar').style.width=(n/KEYS.length*100)+'%';
   const pv=ALL.find(i=>i.ch.id==='feed');document.getElementById('preview').innerHTML=rich(pv.x,V);
   const im=document.getElementById('pvimg');if(pv.m[0]&&!im.getAttribute('src'))im.src=pv.m[0].s;
   const cl=document.getElementById('clist');
-  cl.innerHTML=S.camps.length?S.camps.map(c=>`<li><span class="nm">${esc(label(c))}<small>${esc([vv(c.v,'AUTOESCOLA'),c.v['DIA, MES, ANO']?'matrículas '+c.v['DIA, MES, ANO']:''].filter(Boolean).join(' · ')||'Sem autoescola')}</small></span><span class="bt"><a class="btn sm" href="#c/${c.id}/feed">Abrir</a><button type="button" class="btn ghost sm" data-edit="${c.id}">Editar variáveis</button><button type="button" class="btn danger sm" data-del="${c.id}" data-lbl="Excluir">Excluir</button></span></li>`).join('')
+  cl.innerHTML=S.camps.length?S.camps.map(c=>`<li><span class="nm">${esc(label(c))}<small>${esc([namesOf(c),c.v['DIA, MES, ANO']?'matrículas '+c.v['DIA, MES, ANO']:''].filter(Boolean).join(' · ')||'Sem autoescola')}</small></span><span class="bt"><a class="btn sm" href="#c/${c.id}/feed">Abrir</a><button type="button" class="btn ghost sm" data-edit="${c.id}">Editar variáveis</button><button type="button" class="btn danger sm" data-del="${c.id}" data-lbl="Excluir">Excluir</button></span></li>`).join('')
     :'<li class="empty">Nenhuma campanha ainda. Preencha os dados e toque em Aplicar.</li>';
 }
 const label=c=>{const u=vv(c.v,'ESTADO');return vv(c.v,'CIDADE')+(u?' - '+u:'')+(c.n>1?` (${c.n})`:'')};
 document.getElementById('apply').addEventListener('click',()=>{
   const st=S.draft,city=vv(st.v,'CIDADE'),msg=document.getElementById('applyMsg');
   if(!city){msg.textContent='Preencha a cidade: ela vira o nome da aba.';const f=form.querySelector('[data-f="CIDADE"]');f.classList.add('need');f.querySelector('input').focus();return}
+  if(st.multi){addSchool(st);if(!st.schools.length){msg.textContent='Cadastre pelo menos uma autoescola.';form.querySelector('[data-s="AUTOESCOLA"]').focus();return}}
   autoFill(st);
   const same=S.camps.filter(c=>slug(vv(c.v,'CIDADE'))===slug(city)&&vv(c.v,'ESTADO')===vv(st.v,'ESTADO'));
   const id=slug(city).replace(/-/g,'')+'-'+Date.now().toString(36).slice(-5);
-  const c={id,v:JSON.parse(JSON.stringify(st.v)),man:{...st.man},links:{},ed:{},n:same.length?Math.max(...same.map(x=>x.n||1))+1:1,at:Date.now()};
-  S.camps.push(c);S.draft={v:{},man:{}};save();syncForm(form,S.draft);
+  const c={id,v:JSON.parse(JSON.stringify(st.v)),man:{...st.man},multi:st.multi,schools:JSON.parse(JSON.stringify(st.schools)),links:{},ed:{},n:same.length?Math.max(...same.map(x=>x.n||1))+1:1,at:Date.now()};
+  S.camps.push(norm(c));S.draft=blank();save();syncForm(form,S.draft);
   location.hash=`#c/${id}/feed`;
 });
 const clr=document.getElementById('clear');
-armBtn(clr,'Clique de novo para limpar',()=>{S.draft={v:{},man:{}};save();syncForm(form,S.draft);paintHome()});
+armBtn(clr,'Clique de novo para limpar',()=>{S.draft=blank();save();syncForm(form,S.draft);paintHome()});
 document.getElementById('clist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.edit)openEdit(b.dataset.edit);
   if(b.dataset.del)armOnce(b,'Confirmar exclusão',()=>delCamp(b.dataset.del));
@@ -368,7 +456,7 @@ function delCamp(id){S.camps=S.camps.filter(c=>c.id!==id);save();if(CUR&&CUR.id=
 /* ---------- edit dialog ---------- */
 const dlg=document.getElementById('dlg'),dform=document.getElementById('dform');let EST=null,EID=null;
 buildForm(dform,'d-',()=>EST,()=>{document.getElementById('dmsg').textContent=''});
-function openEdit(id){const c=S.camps.find(x=>x.id===id);if(!c)return;EID=id;EST={v:JSON.parse(JSON.stringify(c.v)),man:{...c.man}};
+function openEdit(id){const c=S.camps.find(x=>x.id===id);if(!c)return;EID=id;EST={v:JSON.parse(JSON.stringify(c.v)),man:{...c.man},multi:c.multi,schools:JSON.parse(JSON.stringify(c.schools)),sd:{},sedit:null};
   document.getElementById('dlgT').textContent='Editar variáveis · '+label(c);
   const ne=Object.keys(c.ed||{}).length,N=document.getElementById('dlgN');N.hidden=!ne;
   N.textContent=ne?`${ne} ${ne>1?'textos desta campanha foram editados':'texto desta campanha foi editado'} à mão e não ${ne>1?'mudam':'muda'} com as variáveis. Use “Restaurar original” no card, se precisar.`:'';
@@ -376,7 +464,8 @@ function openEdit(id){const c=S.camps.find(x=>x.id===id);if(!c)return;EID=id;EST
 document.getElementById('dcancel').addEventListener('click',()=>dlg.close());
 document.getElementById('dsave').addEventListener('click',()=>{const c=S.camps.find(x=>x.id===EID);
   if(!vv(EST.v,'CIDADE')){document.getElementById('dmsg').textContent='A cidade não pode ficar vazia.';return}
-  autoFill(EST);c.v=EST.v;c.man=EST.man;save();dlg.close();tabs();paintHome();if(CUR&&CUR.id===c.id)renderCamp(c,curCh,true)});
+  if(EST.multi){addSchool(EST);if(!EST.schools.length){document.getElementById('dmsg').textContent='Cadastre pelo menos uma autoescola.';return}}
+  autoFill(EST);c.v=EST.v;c.man=EST.man;c.multi=EST.multi;c.schools=EST.schools;save();dlg.close();tabs();paintHome();if(CUR&&CUR.id===c.id)renderCamp(c,curCh,true)});
 
 /* ---------- tabs ---------- */
 let curCh='feed';
@@ -390,7 +479,14 @@ function tabs(){
 }
 
 /* ---------- campaign view ---------- */
-const txt=it=>(CUR&&CUR.ed&&CUR.ed[it.id]!=null)?CUR.ed[it.id]:it.x;
+function feedSel(c,sc){return c.feedSel==='all'?'all':(sc.find(x=>x.id===c.feedSel)?c.feedSel:sc[0].id)}
+function ctx(it){const sc=sortedS(CUR);let V={...CUR.v},t0=it.x,key=it.id;
+  if(sc.length===1){Object.assign(V,pickS(sc[0]));if(it.ch.id==='feed')key=it.id+'@'+sc[0].id}
+  else if(sc.length>1){const sel=it.ch.id==='feed'?feedSel(CUR,sc):'all';if(it.ch.id==='feed')key=it.id+'@'+sel;
+    if(sel!=='all')Object.assign(V,pickS(sc.find(x=>x.id===sel)));
+    else{V.AUTOESCOLAS=joinN(sc.map(x=>x.AUTOESCOLA.trim()));sc.forEach((x,i)=>SK.forEach(k=>V[k+'#'+i]=x[k]||''));
+      const cats=new Set(sc.map(x=>(x.CATEGORIAS||'').trim()));if(cats.size===1)V.CATEGORIAS=[...cats][0];t0=multiText(it.x,sc.length,cats.size===1)}}
+  return {key,V,t0,t:CUR.ed[key]!=null?CUR.ed[key]:t0}}
 function card(it){
   let media='';
   if(it.m.length){const many=it.m.length>1;
@@ -414,7 +510,7 @@ function card(it){
    ${it.o.length?`<details class="files"><summary>Arquivos no OneDrive (${it.o.length})</summary><ul>${it.o.map(f=>`<li><a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.n)}</a><span>${f.kb>1024?(f.kb/1024).toFixed(1).replace('.',',')+' MB':f.kb+' KB'}</span></li>`).join('')}</ul>${it.L?`<a class="odl" href="${esc(it.L)}" target="_blank" rel="noopener">Abrir a pasta ↗</a>`:''}</details>`:''}
   </div></article>`;
 }
-function paintCard(el){const it=BY[el.dataset.id],t=txt(it),V=CUR.v,ed=CUR.ed[it.id]!=null;
+function paintCard(el){const it=BY[el.dataset.id],{t,V,key}=ctx(it),ed=CUR.ed[key]!=null;
   const cap=el.querySelector('.cap');if(cap)cap.innerHTML=rich(t,V);
   const m=missing(t,V).length,b=el.querySelector('.mtag');b.hidden=!m;b.textContent=`Faltam ${m}`;
   el.querySelector('.etag').hidden=!ed;el.querySelector('.rest').hidden=!ed;
@@ -426,10 +522,12 @@ function renderCamp(c,chId,keep){
   const ch=DATA.find(x=>x.id===chId)||DATA[0],sec=document.getElementById('v-camp');curCh=ch.id;
   const st=keep?{day:(sec.querySelector('.chip[aria-pressed=true]')||{}).dataset?.day,q:(sec.querySelector('.search')||{}).value}:{};
   const days=[...new Set(ch.items.map(i=>i.d).filter(Boolean))];
-  const filled=KEYS.filter(k=>vv(c.v,k)).length,ne=Object.keys(c.ed).length;
-  const sub=[vv(c.v,'AUTOESCOLA'),c.v['DIA, MES, ANO']?'Matrículas '+c.v['DIA, MES, ANO']:'',`${filled} de ${KEYS.length} variáveis`,ne?`${ne} texto${ne>1?'s':''} editado${ne>1?'s':''}`:''].filter(Boolean).join(' · ');
+  const filled=filledN(c),ne=Object.keys(c.ed).length,sc=sortedS(c);
+  const sub=[sc.length>1?sc.length+' autoescolas':namesOf(c),c.v['DIA, MES, ANO']?'Matrículas '+c.v['DIA, MES, ANO']:'',`${filled} de ${KEYS.length} variáveis`,ne?`${ne} texto${ne>1?'s':''} editado${ne>1?'s':''}`:''].filter(Boolean).join(' · ');
   sec.innerHTML=`<div class="chead"><div><span class="eyebrow">${ch.label} · ${ch.sub} · ${ch.items.length} ${ch.items.length===1?'texto':'textos'}</span><h1>${esc(label(c))}</h1><p>${esc(sub)}</p></div>
     <div class="bt"><button type="button" class="btn ghost" id="cedit">Editar variáveis</button><button type="button" class="btn danger" id="cdel" data-lbl="Excluir campanha">Excluir campanha</button></div></div>
+   ${sc.length>1?(ch.id==='feed'?`<div class="selbar"><label for="fsel">Autoescola deste Instagram</label><select id="fsel">${sc.map(x=>`<option value="${x.id}" ${feedSel(c,sc)===x.id?'selected':''}>${esc(x.AUTOESCOLA)}</option>`).join('')}<option value="all" ${feedSel(c,sc)==='all'?'selected':''}>Todas as autoescolas (mesmo Instagram)</option></select><p>${feedSel(c,sc)==='all'?'Textos no plural, com as autoescolas juntas em ordem alfabética.':'Datas, cidade e demais variáveis são as da campanha; nome, WhatsApp, endereço e categorias são desta autoescola.'}</p></div>`
+     :`<div class="selbar"><p>Textos no plural com as ${sc.length} autoescolas, em ordem alfabética: <b>${esc(joinN(sc.map(x=>x.AUTOESCOLA.trim())))}</b>. Os contatos aparecem um embaixo do outro.</p></div>`):''}
    ${CH[ch.id]?`<div class="wabar"><label for="wl">${CH[ch.id].wa}</label><div class="row"><input id="wl" type="url" inputmode="url" placeholder="https://chat.whatsapp.com/…" value="${esc(c.links[ch.id]||'')}"><a class="btn wa" id="wopen" target="_blank" rel="noopener" aria-disabled="true">Abrir grupo ↗</a></div><p>${WAHELP}</p></div>`:''}
    <div class="tools">${days.length>1?`<div class="chips" role="group" aria-label="Filtrar por dia"><button type="button" class="chip" data-day="" aria-pressed="true">Todos</button>${days.map(d=>`<button type="button" class="chip" data-day="${esc(d)}" aria-pressed="false">${esc(d)}</button>`).join('')}</div>`:'<div class="chips"></div>'}
    <input class="search" type="search" placeholder="Buscar no texto" aria-label="Buscar no texto">
@@ -446,7 +544,7 @@ function filter(sec){
   const day=(sec.querySelector('.chip[aria-pressed=true]')||{}).dataset?.day||'';
   const q=sec.querySelector('.search').value.trim().toLowerCase();let vis=0;
   sec.querySelectorAll('.card').forEach(el=>{const it=BY[el.dataset.id];
-    const ok=(!day||it.d===day)&&(!q||(it.t+' '+it.s+' '+plain(txt(it),CUR.v)).toLowerCase().includes(q));el.hidden=!ok;if(ok)vis++});
+    const {t,V}=ctx(it),ok=(!day||it.d===day)&&(!q||(it.t+' '+it.s+' '+plain(t,V)).toLowerCase().includes(q));el.hidden=!ok;if(ok)vis++});
   sec.querySelector('.empty').hidden=vis>0;
 }
 async function copy(t){
@@ -458,13 +556,13 @@ function flash(b,t,cls){const o=b.dataset.lbl||b.textContent;b.dataset.lbl=o;b.t
   clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=o;b.classList.remove(cls)},2400)}
 function startEdit(el){const it=BY[el.dataset.id],box=el.querySelector('.txtbox');
   box.innerHTML=`<div class="edit"><textarea aria-label="Texto de ${esc(it.t)}"></textarea><p>Edita só nesta campanha. Texto editado não muda se as variáveis mudarem.</p><div class="bt"><button type="button" class="btn sm esave">Salvar texto</button><button type="button" class="btn ghost sm ecancel">Cancelar</button></div></div>`;
-  const ta=box.querySelector('textarea');ta.value=plain(txt(it),CUR.v);ta.focus();el.querySelector('.stack').hidden=true}
+  const ta=box.querySelector('textarea'),{t,V}=ctx(it);ta.value=plain(t,V);ta.focus();el.querySelector('.stack').hidden=true}
 function endEdit(el){el.querySelector('.txtbox').innerHTML='<div class="cap"></div><button type="button" class="more">Ver texto completo</button>';el.querySelector('.stack').hidden=false;paintCard(el);fitMore(el.parentNode)}
 
 /* share: Web Share with the full-size files (hosted version only) */
 const FCACHE=new Map();
 async function share(b,it){
-  const t=plain(txt(it),CUR.v);copy(t);
+  const c=ctx(it),t=plain(c.t,c.V);copy(t);
   let files=FCACHE.get(it.id);
   try{
     if(!files){const fs=it.F;b.textContent='Baixando arte…';
@@ -482,7 +580,7 @@ async function share(b,it){
 const sec=document.getElementById('v-camp');
 sec.addEventListener('click',async e=>{
   if(!CUR)return;
-  const sd=e.target.closest('a.send');if(sd){const it=BY[sd.closest('.card').dataset.id];const t=plain(txt(it),CUR.v);copy(t);const m=missing(t,CUR.v).length;flash(sd,m?`Aberto · faltam ${m} campo${m>1?'s':''}`:'Aberto e texto copiado','done');return}
+  const sd=e.target.closest('a.send');if(sd){const it=BY[sd.closest('.card').dataset.id],c=ctx(it);const t=plain(c.t,c.V);copy(t);const m=missing(t,c.V).length;flash(sd,m?`Aberto · faltam ${m} campo${m>1?'s':''}`:'Aberto e texto copiado','done');return}
   const b=e.target.closest('button');if(!b)return;const el=b.closest('.card');
   if(b.id==='cedit')return openEdit(CUR.id);
   if(b.id==='cdel')return armOnce(b,'Clique de novo para excluir',()=>delCamp(CUR.id));
@@ -491,17 +589,18 @@ sec.addEventListener('click',async e=>{
   if(b.dataset.step){const tr=b.closest('.media').querySelector('.track');tr.scrollBy({left:tr.clientWidth*b.dataset.step,behavior:'smooth'});return}
   if(b.classList.contains('doedit'))return startEdit(el);
   if(b.classList.contains('ecancel'))return endEdit(el);
-  if(b.classList.contains('esave')){const it=BY[el.dataset.id],v=el.querySelector('.edit textarea').value;
-    if(v.trim()===plain(it.x,CUR.v).trim())delete CUR.ed[it.id];else CUR.ed[it.id]=v;save();endEdit(el);return}
-  if(b.classList.contains('rest')){delete CUR.ed[el.dataset.id];save();paintCard(el);return}
+  if(b.classList.contains('esave')){const it=BY[el.dataset.id],v=el.querySelector('.edit textarea').value,c=ctx(it);
+    if(v.trim()===plain(c.t0,c.V).trim())delete CUR.ed[c.key];else CUR.ed[c.key]=v;save();endEdit(el);return}
+  if(b.classList.contains('rest')){delete CUR.ed[ctx(BY[el.dataset.id]).key];save();paintCard(el);return}
   if(b.classList.contains('share'))return share(b,BY[el.dataset.id]);
-  if(b.classList.contains('copy')){const it=BY[el.dataset.id],t=plain(txt(it),CUR.v),m=missing(t,CUR.v).length;
+  if(b.classList.contains('copy')){const it=BY[el.dataset.id],c=ctx(it),t=plain(c.t,c.V),m=missing(t,c.V).length;
     const ok=await copy(t);if(!ok)return flash(b,'Não foi possível copiar','warn');
     flash(b,m?`Copiado · faltam ${m} campo${m>1?'s':''}`:'Copiado!',m?'warn':'done');return}
   if(b.classList.contains('copyall')){const its=[...sec.querySelectorAll('.card:not([hidden])')].map(x=>BY[x.dataset.id]);
-    const all=its.map(it=>`— ${it.t}${it.s?' · '+it.s:''} —\n${plain(txt(it),CUR.v)}`).join('\n\n\n');
+    const all=its.map(it=>{const c=ctx(it);return `— ${it.t}${it.s?' · '+it.s:''} —\n${plain(c.t,c.V)}`}).join('\n\n\n');
     const ok=await copy(all);flash(b,ok?`${its.length} copiados`:'Não foi possível copiar',ok?'done':'warn')}
 });
+sec.addEventListener('change',e=>{if(!CUR||e.target.id!=='fsel')return;CUR.feedSel=e.target.value;save();renderCamp(CUR,curCh,true)});
 sec.addEventListener('input',e=>{if(!CUR)return;if(e.target.classList.contains('search'))filter(sec);
   if(e.target.id==='wl'){CUR.links[curCh]=e.target.value.trim();save();syncLink()}});
 sec.addEventListener('scroll',e=>{const tr=e.target;if(!tr.classList||!tr.classList.contains('track'))return;const c=tr.parentNode.querySelector('.cnt');
